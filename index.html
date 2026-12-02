@@ -1418,7 +1418,7 @@ function TypeChars(Chars){
 </div>
 
 <div id="InstructionsDiv" class="StdDiv">
-	<div id="Instructions"><marquee loop="3">Заповни пропуски та клікни на "перевірка". Якщо є 100% - в тебе є шанс отримати більше як 2. Можна взяти підказку, але 100% тоді не буде. Якщо тиснеш "перевірка" не закінчивши вправу - 100% теж не вийде &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<strong ; style="color:#990000;"> УВАГА! Результати надсилаються вчителю при натисканні кнопки перевірки. </strong> Щоб почати все з "чистого листа" - перезавантаж сторінку.</marquee></div>
+	<div id="Instructions"><marquee loop="3">Заповни пропуски та клікни на "перевірка". Якщо є 100% - в тебе є шанс отримати більше як 2. Можна взяти підказку, але 100% тоді не буде. Якщо тиснеш "перевірка" не закінчивши вправу - 100% теж не вийде &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<strong ; style="color:#990000;"> Досягнеш 100% - гукай вчителя, покажи монітор, ніяке "Я вже зробив!" не канає :)</strong> Щоб почати все з "чистого листа" - перезавантаж сторінку.</marquee></div>
 </div>
 
 
@@ -1472,8 +1472,9 @@ function TypeChars(Chars){
 <button id="FeedbackOKButton" class="FuncButton" onclick="HideFeedback(); return false;">&#160;OK&#160;</button>
 </div>
 <script>
-const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyYrqh84cgKnMemFYEQPJUOMtXgKs5hBkXvX5xezd6SEY78mPb39B_Yu2Z1NJKPD6C0JQ/exec';
+const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby5sbBQJDIN9MSEuie0A22A5zNkfZoPP50t0lSH0ZozHlWLPQ6Tch1DEEnn_Bq5LYJzOg/exec';
 
+// Перехоплюємо стандартну функцію перевірки Hot Potatoes
 const originalCheckAnswers = window.CheckAnswers;
 
 window.CheckAnswers = function() {
@@ -1485,30 +1486,28 @@ window.CheckAnswers = function() {
     return;
   }
 
-  // 1. СПОЧАТКУ збираємо всі слова, поки поля ще не замінилися текстом
-  let answers = [];
-  let spans = document.querySelectorAll('[id^="GapSpan"]');
-  
-  spans.forEach(span => {
-    let input = span.querySelector('input');
-    if (input) {
-      // Якщо це ще поле вводу — беремо значення з нього
-      answers.push(input.value.trim());
-    } else {
-      // Якщо поле вже було перевірене раніше і стало текстом — беремо текст
-      answers.push(span.innerText.trim());
-    }
-  });
-
-  // 2. ТЕПЕР запускаємо стандартну перевірку Hot Potatoes
+  // Запускаємо стандартну перевірку Hot Potatoes
   if (typeof originalCheckAnswers === 'function') {
     originalCheckAnswers();
   }
 
-  // 3. Отримуємо підсумковий відсоток
+  // Збираємо всі відповіді з полів Gap0, Gap1, ...
+  let answers = [];
+  let i = 0;
+  while (document.getElementById('Gap' + i) !== null) {
+    let val = document.getElementById('Gap' + i).value.trim();
+    // Якщо слово вже перевірене і перетворилось на текст, беремо текст зі Span
+    if (!val && document.getElementById('GapSpan' + i)) {
+      val = document.getElementById('GapSpan' + i).innerText.trim();
+    }
+    answers.push(val);
+    i++;
+  }
+
+  // Отримуємо результат (у Hot Potatoes він зберігається у змінній Score)
   let finalScore = (typeof Score !== 'undefined') ? Score + '%' : 'Не визначено';
 
-  // 4. Відправляємо все в Google Таблицю
+  // Відправляємо дані в Google Таблицю
   fetch(GOOGLE_SCRIPT_URL, {
     method: 'POST',
     mode: 'no-cors',
@@ -1521,7 +1520,7 @@ window.CheckAnswers = function() {
     })
   })
   .then(() => {
-    console.log('Результати та слова успішно відправлено!');
+    console.log('Результати успішно відправлено вчителю!');
   })
   .catch(err => console.error('Помилка відправки:', err));
 };
